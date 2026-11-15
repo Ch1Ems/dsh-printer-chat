@@ -90,12 +90,16 @@ test('missing lp produces an actionable error', { skip }, async () => {
   const home = mkdtempSync(join(tmpdir(), 'printer-chat-home-'))
   const empty = mkdtempSync(join(tmpdir(), 'printer-chat-empty-'))
   try {
+    // macOS falls back to /usr/bin when PATH has no `lp`, so the seam pins a
+    // command that cannot exist on any platform.
+    process.env.DSH_PRINTER_CHAT_LP_BIN = join(empty, 'lp')
     const tools = await loadPlugin(home, empty)
     const result = await tools.get('printer_print').execute({ text: 'no cups here' })
     assert.equal(result.ok, false)
     assert.match(result.error, /ENOENT/)
     assert.match(result.error, /lp/)
   } finally {
+    delete process.env.DSH_PRINTER_CHAT_LP_BIN
     Object.assign(process.env, saved)
   }
 })
