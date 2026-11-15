@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "打印对话",
+    "description": "把每一轮结束的对话打印到真实打印机上，让对话出现在纸上。Windows 走打印后台队列，macOS / Linux 走 CUPS；同时给模型提供 printer_print / printer_chat_config 两个工具，可在运行中切换队列、字号与页边距。",
+    "detail": "detail/DETAIL.zh.md"
+  }
+}

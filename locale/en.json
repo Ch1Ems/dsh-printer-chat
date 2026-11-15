@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Printer Chat",
+    "description": "Prints every finished conversation turn to a real printer, so the dialogue comes out on paper. Uses the Windows spooler on Windows and CUPS on macOS/Linux, and gives the model printer_print / printer_chat_config tools: pick the queue, font size and margins without a restart.",
+    "detail": "detail/DETAIL.md"
+  }
+}

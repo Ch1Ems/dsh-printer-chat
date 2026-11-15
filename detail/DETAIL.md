@@ -1,0 +1,74 @@
+# Printer Chat — the conversation, on paper
+
+## What this plugin is for
+
+A chat window is easy to skim and easy to forget. Printer Chat gives the
+conversation a second body: when a turn finishes, the user's message and the
+assistant's reply are laid out on a page and sent to a real printer. The point is
+not archiving — it is reading the dialogue away from the screen.
+
+## The path a turn takes
+
+1. `user/message` arrives in the session log; the plugin keeps the text for that
+   session.
+2. Every `assistant/message` of the turn appends its text blocks. Tool calls,
+   reasoning and streamed fragments are not printed.
+3. `turn/end` closes the turn: the collected blocks become one page — `[你]`
+   (you) followed by `[DeepSeek]` — and are submitted to the print queue.
+4. On Windows one PowerShell child process renders the text with
+   `System.Drawing` and calls `PrintDocument.Print()`. On macOS and Linux the
+   text goes to CUPS through `lp`. Prints are serialized, so two turns never
+   interleave on the queue.
+
+Subagent sessions are skipped: the page is for the conversation you are having,
+not for the internal delegation tree.
+
+## Platforms
+
+| Platform | Renderer | Preview | Queue list |
+|---|---|---|---|
+| Windows 10/11 | Windows spooler via `System.Drawing.Printing` | PNG page image | `Get-Printer`, registry fallback |
+| macOS | CUPS `lp` text filter | — | `lpstat` |
+| Linux | CUPS `lp` text filter | — | `lpstat` |
+
+On the CUPS path the queue's text filter decides the wrap and the typeface, so
+`fontName`, `fontSize` and `marginMm` apply to the Windows renderer only. The
+plugin imports only `node:*` builtins: third-party DSH plugins cannot import
+`@deepseek-ai/*`, which is why there is no schemastery config schema and the
+settings live in their own JSON file.
+
+## Choosing a printer
+
+`printer_chat_config` lists every queue with its live status (`ready`, `offline`,
+`paused`, `out of paper`, …) and lets the queue be changed by exact name. An
+empty `printer` field keeps the system default. The settings live in
+`$DSH_HOME/printer-chat.json`, so changing the queue does not require a restart.
+
+## Verifying without paper
+
+The layout can be checked before a sheet is committed:
+
+- `printer_print` with `preview: true` renders the page to a PNG under
+  `$DSH_HOME/printer-chat-preview/` and returns the path (Windows renderer).
+- The same renderer draws the print pages, so the preview is the real wrap: same
+  font, same size, same margins, same character-by-character line breaking.
+
+![A rendered page: title, time, separator, and the wrapped conversation text](preview.png)
+
+## Known limits
+
+- **Preview is Windows-only**, because it needs the Windows graphics stack.
+- **Plain text only.** Markdown emphasis, tables and code fences are printed as
+  typed characters, not formatted.
+- **A turn is printed when it ends**, so very long turns arrive as one longer
+  sheet (split into several jobs above `maxChars`).
+- **Queues that report `offline` still accept the job.** Nothing is lost; the
+  paper appears when the printer comes back.
+- **No printing for history.** Only live turns print; replaying an old session
+  does not reprint it.
+
+## Privacy
+
+Printed sheets are physical copies of the conversation, including anything the
+user typed into it. Turning `enabled` off stops all automatic printing at once;
+disabling the plugin does the same and also unloads the tools.

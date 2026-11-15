@@ -1,0 +1,58 @@
+{
+  "name": "dsh-printer-chat",
+  "version": "0.1.0",
+  "description": "Print every finished conversation turn to a real printer, and give the model a printer_print tool. · 把对话打印到纸上：每轮对话结束自动出纸，另提供 printer_print 工具。",
+  "type": "module",
+  "main": "lib/index.js",
+  "icon": "assets/icon.svg",
+  "exports": {
+    ".": "./lib/index.js",
+    "./icon": "./assets/icon.svg",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "lib",
+    "assets",
+    "locale",
+    "detail",
+    "test",
+    "scripts",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test test/",
+    "validate": "node scripts/validate.mjs ."
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "printer",
+    "print",
+    "cups",
+    "windows",
+    "paper",
+    "conversation"
+  ],
+  "author": "Ch1Ems",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ch1Ems/dsh-printer-chat.git"
+  },
+  "homepage": "https://github.com/Ch1Ems/dsh-printer-chat#readme",
+  "bugs": {
+    "url": "https://github.com/Ch1Ems/dsh-printer-chat/issues"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,13 @@
+# dsh-printer-chat — bundle patch
+#
+# This is the `dsh.bundle.patch` layer: `dsh plugin --profile <name> add`
+# (or the Plugins page install) appends this package to `dsh.profile.bundles`
+# and the profile boot merges this file, which mounts the plugin row below.
+# No profile file needs to be edited by hand.
+#
+# Settings are NOT loader config: they live in `$DSH_HOME/printer-chat.json`
+# and are read/edited through the `printer_chat_config` tool, so a printer can
+# be changed without restarting DSH.
+- insert:
+    - id: printer-chat
+      name: dsh-printer-chat
