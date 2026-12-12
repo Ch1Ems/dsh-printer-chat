@@ -47,6 +47,9 @@ report('bundle patch exists', exists('cordis.patch.yml'))
 report('manifestVersion is 1', manifest.dsh?.manifestVersion === 1, String(manifest.dsh?.manifestVersion))
 report('bundle patch is declared', manifest.dsh?.bundle?.patch === './cordis.patch.yml', manifest.dsh?.bundle?.patch)
 report('exports "."', manifest.exports?.['.'] === './lib/index.js', manifest.exports?.['.'])
+report('exports "./client"', manifest.exports?.['./client'] === './client.js', manifest.exports?.['./client'])
+report('client bundle exists', exists('client.js'))
+report('client platform is web', manifest.dsh?.client?.platform === 'web', String(manifest.dsh?.client?.platform))
 report('exports "./icon"', typeof manifest.exports?.['./icon'] === 'string')
 report('exports "./package.json"', manifest.exports?.['./package.json'] === './package.json')
 report('exports "./locale/*.json"', typeof manifest.exports?.['./locale/*.json'] === 'string')
@@ -61,6 +64,20 @@ for (const file of readdirSync(join(root, 'lib')).filter((name) => name.endsWith
   const specifiers = [...source.matchAll(/^\s*import\s[^'"]*['"]([^'"]+)['"]/gm)].map((match) => match[1])
   const foreign = specifiers.filter((specifier) => !specifier.startsWith('node:') && !specifier.startsWith('.'))
   report(`lib/${file} imports only node: and relative modules`, foreign.length === 0, foreign.join(', '))
+}
+
+// The browser half is loaded through window.__ModuleLoader__, not Node: it may
+// only require the host-provided module table (react and friends).
+if (exists('client.js')) {
+  const client = readFileSync(join(root, 'client.js'), 'utf8')
+  report('client registers through __ModuleLoader__', client.includes('window.__ModuleLoader__.load('))
+  report('client requires no @deepseek-ai module', !client.includes('@deepseek-ai/'))
+  report('client requires react', /require\(['"]react['"]\)/.test(client))
+  report('client.js is packed', (manifest.files ?? []).includes('client.js'), 'add "client.js" to files')
+  const views = ['settings.section', 'sidebar.panellist', 'main']
+  for (const slot of views) {
+    report(`client registers ${slot}`, client.includes(`name: '${slot}'`) || client.includes(`name: "${slot}"`))
+  }
 }
 
 const patch = readFileSync(join(root, 'cordis.patch.yml'), 'utf8')

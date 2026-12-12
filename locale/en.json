@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Printer Chat",
-    "description": "Prints every finished conversation turn to a real printer, so the dialogue comes out on paper. Uses the Windows spooler on Windows and CUPS on macOS/Linux, and gives the model printer_print / printer_chat_config tools: pick the queue, font size and margins without a restart.",
+    "description": "Prints conversations to a real printer, so the dialogue comes out on paper. The settings page and the sidebar panel let you pick paper, font, line spacing, header and footer, and preview the layout live; choose whether to print every turn, let the AI decide, or print manually — and open the printer's properties right from settings. Windows spooler on Windows, CUPS on macOS/Linux.",
     "detail": "detail/DETAIL.md"
   }
 }

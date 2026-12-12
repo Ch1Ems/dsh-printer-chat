@@ -7,6 +7,25 @@ conversation a second body: when a turn finishes, the user's message and the
 assistant's reply are laid out on a page and sent to a real printer. The point is
 not archiving — it is reading the dialogue away from the screen.
 
+## The interface
+
+The plugin shows up in two places:
+
+- **Settings → 打印 / 打印机**: master switch, trigger (every turn / AI decides /
+  manual only), queue, paper, font, size, margins, line spacing, header, footer
+  and what to include. On the right, a page preview laid out from the current
+  settings, live.
+- **Sidebar panel「打印对话」**: a pinned panel where the sliders and the preview
+  sit side by side; save without leaving the conversation.
+
+The preview is drawn by `layout.js` in the browser and shares its wrapping, paper
+sizes and header/footer with the printed page; "真实预览" on Windows hands the
+same text to the PowerShell renderer for a PNG. The 打印机属性 button opens the
+driver dialog for the effective queue.
+
+The **AI decides** trigger injects a system-prompt section: the model decides
+whether a turn is worth paper and calls `printer_chat_print_turn` when it is.
+
 ## The path a turn takes
 
 1. `user/message` arrives in the session log; the plugin keeps the text for that

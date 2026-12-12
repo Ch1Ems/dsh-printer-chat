@@ -22,6 +22,22 @@
 
 想打印正在读的这轮对话，什么都不用做：这一轮结束时纸就出来了。
 
+## 界面
+
+插件在 DSH 里长出自己的界面，不再只靠工具调用：
+
+- **设置 → 打印 / 打印机**：总开关、什么时候打印（每轮自动 / AI 判断 / 仅手动）、
+  打印机队列、纸张（A4 / A5 / Letter）、字体、字号、页边距、行距、页眉页脚、
+  文档标题、打印范围与字符上限，右侧跟着一张实时排版的纸面预览。
+- **侧边栏「打印对话」**：顶栏图标固定的面板，显示当前队列与上次打印，滑杆和预览
+  并排；调一下行距或边距，纸上的换行立刻跟着变。
+- **打印机属性**：设置里点「打印机属性」直接打开 Windows 驱动对话框（队列名取自
+  当前选择），不用再翻控制面板。
+- **AI 判断**：选这个模式后，插件在系统提示里注入一段判断规则，模型自己决定这一轮
+  是否值得落纸，值得就调用 `printer_chat_print_turn`；不值得就跳过。
+
+界面随页面加载，改完 `client.js` 需要重新加载一次界面（重启应用或开发者工具里刷新）。
+
 ## 兼容性
 
 | 平台 | 打印方式 | 预览 | 队列列表 | 字体/字号/边距 |
@@ -56,7 +72,9 @@
 
 | 工具 | 用途 |
 |---|---|
-| `printer_print` | 立刻打印任意文本。可选 `title`、`printer`（精确队列名）、`preview`（只渲染 PNG 页面图，不耗纸；仅 Windows）。 |
+| `printer_print` | 立刻打印任意文本。可选 `title`、`printer`、`preview`（只渲染 PNG，不耗纸；仅 Windows）。 |
+| `printer_chat_print_turn` | 把本会话最近几轮对话排版打印；AI 判断模式用它落纸。 |
+| `printer_chat_printer_properties` | 打开指定队列（或当前队列）的 Windows 打印机属性对话框。 |
 | `printer_chat_config` | 读取或修改设置，并列出队列及其当前状态。 |
 
 `printer_chat_config` 可用字段：
@@ -65,20 +83,26 @@
 |---|---|---|
 | `enabled` | `true` | 自动打印每一轮。 |
 | `printer` | `""` | 精确队列名；留空用系统默认队列。 |
-| `fontName` | `Microsoft YaHei` | 页面字体（Windows 渲染器）。 |
-| `fontSize` | `10.5` | 字号，6–30（Windows 渲染器）。 |
-| `marginMm` | `12` | 四边页边距，5–40 mm（Windows 渲染器）。 |
+| `trigger` | `turn` | `turn` 每轮打印、`ai` 由模型判断、`manual` 仅手动。 |
+| `layout.paper` | `A4` | A4 / A5 / Letter（页眉页脚按实际纸宽排版）。 |
+| `layout.fontName` | `Microsoft YaHei` | 页面字体（Windows 渲染器）。 |
+| `layout.fontSize` | `10.5` | 字号，6–30（Windows 渲染器）。 |
+| `layout.marginMm` | `12` | 四边页边距，5–40 mm（Windows 渲染器）。 |
+| `layout.lineSpacing` | `1.45` | 行距倍数，1.0–2.5。 |
+| `layout.header` | `true` | 打印页眉（标题 / 时间 / 会话）。 |
+| `layout.footer` | `true` | 打印页脚页码。 |
 | `includeUser` | `true` | 打印你说的部分。 |
 | `includeAssistant` | `true` | 打印回复的部分。 |
 | `maxChars` | `8000` | 单个打印任务的字符上限，超出分成多张。 |
-| `title` | `DSH 对话打印` | 每页的文档标题。 |
+| `layout.title` | `DSH 对话打印` | 每页的文档标题。 |
 | `debugEvents` | `false` | 把收到的每个会话事件写进 `printer-chat-events.log`，用于排查某一轮为什么没打印。 |
 
 ## 不用纸也能验证排版
 
-Windows 上 `printer_print` 传 `preview: true`，会把同样的版面渲染成 PNG，存到
-`$DSH_HOME/printer-chat-preview/` 并返回路径。预览和正式打印走同一个渲染器：
-同样的字体、字号、页边距、逐字符换行。
+设置页和侧边栏的纸面是即时的模拟预览：拖滑杆、换纸张，换行和分页立刻重排。
+Windows 上再点「真实预览」，`printer_print` 传 `preview: true`，会用系统渲染器
+把同样的版面渲染成 PNG，存到 `$DSH_HOME/printer-chat-preview/`；模拟预览和正式
+打印共享 `layout.js` 的排版逻辑，真实预览和出纸共享 PowerShell 渲染器。
 
 ## 排查
 
@@ -94,7 +118,7 @@ Windows 上 `printer_print` 传 `preview: true`，会把同样的版面渲染成
 ## 开发
 
 ```sh
-npm test              # 15 个单元测试 + 3 个 CUPS 集成测试
+npm test              # 21 个单元测试 + 3 个 CUPS 集成测试（3 个在 Windows 上跳过）
 npm run validate      # 清单、exports、本地化、图标、import 检查
 npm pack              # 生成可安装的 tgz 到 dist/
 ```
@@ -106,10 +130,16 @@ npm pack              # 生成可安装的 tgz 到 dist/
 目录：
 
 ```
-lib/index.js      Host 插件：事件接线、工具、设置
+lib/index.js      Host 插件：事件接线、工具、Web API 路由
+lib/config.js     配置默认值、规范化与 v1 → v2 迁移
+lib/layout.js     纸张几何、页眉页脚、文本排版（浏览器与打印共用）
+lib/printers.js   队列枚举、缓存、PowerShell 调用
+lib/print.js      送队列、PNG 预览、打开打印机属性
+lib/server.js     /printer-chat/api/* 的 HTTP 处理与 token
+client.js         设置页与侧边栏面板（React）
 lib/text.js       纯函数：sanitize、splitForPrint、messageText、isMainSession
 lib/posix.js      纯函数：lpstat 解析、lp 参数
-lib/print.ps1     Windows 渲染器：换行、绘制、送队列、PNG 预览
+lib/print.ps1     Windows 渲染器：换行、绘制、页眉页脚、送队列、PNG 预览
 lib/printers.ps1  Windows 队列枚举（Get-Printer + 注册表兜底）
 test/*.test.mjs   单元测试与 CUPS 集成测试
 scripts/validate.mjs  清单校验
