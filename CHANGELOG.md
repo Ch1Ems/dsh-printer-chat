@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.3.0 — 2026-12-13
+
+The page is seen before it is printed.
+
+- **Print gate**: with `previewBeforePrint` (default on) every print — a finished
+  turn, the AI trigger, `printer_print` — is staged first. The sidebar panel
+  opens by itself, shows the exact page that is about to come out, and waits
+  for「立即打印」or「取消这次打印」. `previewSeconds` (0–60, default 8) is a
+  countdown: 0 waits for the click, otherwise the page is committed when the
+  timer runs out. Staged prints are serialized: staging a new page commits the
+  previous one, so nothing is lost.
+- **Font picker with downloadable previews**: the font field is now a picker.
+  It lists installed families (enumerated on the host through
+  `System.Drawing.FontFamily`) and a set of free families fetched from jsDelivr
+  for the preview (`Noto Sans SC`, `Noto Serif SC`, `ZCOOL XiaoWei`,
+  `Ma Shan Zheng`, `Long Cang`, `ZCOOL QingKe HuangYou`), each drawn in its own
+  face. The picker says out loud that printing still needs the family installed.
+- **Panel shows the settings themselves**: the sidebar exposes the queue, the
+  mode, the gate, paper, font, size, margins, spacing, header/footer and title —
+  the preview stays beside them, so the layout can be tuned right before the
+  page goes out.
+- Fixed: PowerShell 5.1 needs a BOM to read the non-ASCII scripts; the `.ps1`
+  files are written as UTF-8 with BOM again, so printing no longer fails with
+  `TerminatorExpectedAtEndOfString`.
+- New host routes: `POST /printer-chat/api/confirm`, `POST /printer-chat/api/cancel`,
+  `POST /printer-chat/api/fonts`; `GET /printer-chat/api/state` now carries
+  `pending`.
+
 ## 0.2.0 — 2026-12-13
 
 The plugin grows an interface.

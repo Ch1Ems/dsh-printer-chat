@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
   Render a UTF-8 text file on paper with the Windows spooler.
 

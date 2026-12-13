@@ -27,7 +27,9 @@ Printer Chat is a DSH bundle: a folder with a `package.json`, a
    *"list the printers and use the Canon one"* (it calls `printer_chat_config`).
 
 To print the turn you are reading, do nothing: the page is submitted when the
-turn ends.
+turn ends. With the print gate on (the default), that submission is a *stage*:
+the sidebar opens with the page on it and waits for「立即打印」— or a short
+countdown — before paper moves. The page you see is the page that prints.
 
 ## The interface
 
@@ -40,6 +42,15 @@ The plugin now has a place in the app:
 - **Sidebar panel「打印对话」**: a pinned panel with the current queue, the last
   print, the same controls and the preview beside them. Move a slider and the
   paper reflows immediately.
+- **The gate lives in that panel**: a staged page shows up as a banner with
+  「立即打印」/「取消这次打印」and a countdown; the panel also opens by itself
+  when a page is staged, so the settings and the preview are always one glance
+  away from the paper.
+- **Font picker**: the font field lists the families installed on the machine
+  and a set of free families downloaded for the preview only (`Noto Sans SC`,
+  `Noto Serif SC`, `ZCOOL XiaoWei`, `Ma Shan Zheng`, `Long Cang`,
+  `ZCOOL QingKe HuangYou`). Each entry is drawn in its own face; printing still
+  needs the family installed on the machine.
 - **Printer properties**: a button that opens the Windows driver dialog for the
   effective queue (`rundll32 printui.dll,PrintUIEntry /p /n "<queue>"`).
 - **AI decides** (`trigger: "ai"`): a system-prompt section explains when a reply
@@ -73,6 +84,10 @@ The client bundle loads with the page: after editing `client.js`, reload the UI
 - **One sheet per turn.** The user and assistant text is collected per session
   and printed once the turn's `turn/end` event arrives, so a turn with several
   model steps and tool calls does not produce one page per step.
+- **Previewed, then printed.** With `previewBeforePrint`, the page is rendered
+  first, the panel opens, and only「立即打印」(or the countdown) submits it to the
+  queue. Staging a second page commits the first, so a page is never silently
+  replaced.
 - **Character wrapping.** On Windows the text is wrapped character by character,
   so Chinese, English and long URLs all stay inside the margins.
 - **Main sessions only.** Delegated subagent sessions are skipped; only the
@@ -105,6 +120,8 @@ Fields available in `printer_chat_config`:
 | `enabled` | `true` | Print finished turns automatically. |
 | `printer` | `""` | Exact queue name; empty uses the system default queue. |
 | `trigger` | `turn` | `turn` prints every turn, `ai` lets the model decide, `manual` only on request. |
+| `previewBeforePrint` | `true` | Stage every page in the sidebar and wait before it prints. |
+| `previewSeconds` | `8` | Countdown for a staged page, 0–60; `0` waits for your click. |
 | `layout.paper` | `A4` | A4 / A5 / Letter; header and footer align to the real page width. |
 | `layout.fontName` | `Microsoft YaHei` | Font used for the page (Windows renderer). |
 | `layout.fontSize` | `10.5` | Point size, 6–30 (Windows renderer). |
@@ -143,7 +160,7 @@ renderer.
 ## Development
 
 ```sh
-npm test              # 21 unit tests + 3 CUPS integration tests (3 skipped on Windows)
+npm test              # 22 unit tests + 3 CUPS integration tests (3 skipped on Windows)
 npm run validate      # manifest, exports, locales, icons, imports
 npm pack              # build the installable tarball into dist/
 ```

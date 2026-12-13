@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
   Enumerate the Windows print queues as compact JSON on stdout:
 

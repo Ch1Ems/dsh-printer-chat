@@ -31,6 +31,39 @@ window.__ModuleLoader__.load({
       Letter: { widthMm: 215.9, heightMm: 279.4 },
     }
     var FONT_CHOICES = ['Microsoft YaHei', 'DengXian', 'SimSun', 'SimHei', 'KaiTi', 'Consolas', 'Segoe UI']
+
+    /**
+     * Fonts the panel can fetch for the preview. They are drawn in the browser
+     * through @font-face only: printing still needs the family installed on the
+     * machine, which the picker says out loud. jsDelivr mirrors Fontsource, and
+     * every failure path is a message, never a thrown error.
+     */
+    var WEB_FONTS = [
+      { name: 'Noto Sans SC', note: '思源黑体', url: 'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-sc@5.0.20/files/noto-sans-sc-chinese-simplified-400-normal.woff2' },
+      { name: 'Noto Serif SC', note: '思源宋体', url: 'https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@5.0.20/files/noto-serif-sc-chinese-simplified-400-normal.woff2' },
+      { name: 'ZCOOL XiaoWei', note: '站酷小薇', url: 'https://cdn.jsdelivr.net/npm/@fontsource/zcool-xiaowei@5.0.0/files/zcool-xiaowei-chinese-simplified-400-normal.woff2' },
+      { name: 'Ma Shan Zheng', note: '马善政楷书', url: 'https://cdn.jsdelivr.net/npm/@fontsource/ma-shan-zheng@5.0.0/files/ma-shan-zheng-chinese-simplified-400-normal.woff2' },
+      { name: 'Long Cang', note: '龙藏体', url: 'https://cdn.jsdelivr.net/npm/@fontsource/long-cang@5.0.0/files/long-cang-chinese-simplified-400-normal.woff2' },
+      { name: 'ZCOOL QingKe HuangYou', note: '站酷庆科黄油体', url: 'https://cdn.jsdelivr.net/npm/@fontsource/zcool-qingke-huangyou@5.0.0/files/zcool-qingke-huangyou-chinese-simplified-400-normal.woff2' },
+    ]
+
+    var loadedWebFonts = {}
+
+    /** Fetch a web font for the preview; resolves true when it is usable. */
+    function loadWebFont(font) {
+      if (loadedWebFonts[font.name] === true) return Promise.resolve(true)
+      if (typeof FontFace === 'undefined') return Promise.resolve(false)
+      try {
+        var face = new FontFace(font.name, 'url(' + font.url + ')')
+        return face.load().then(function (loaded) {
+          document.fonts.add(loaded)
+          loadedWebFonts[font.name] = true
+          return true
+        }).catch(function () { return false })
+      } catch (error) {
+        return Promise.resolve(false)
+      }
+    }
     var STYLE_ID = PACKAGE_ID + '-styles'
 
     /** Same-origin URL for a host route, anchored on document.baseURI. */
@@ -138,6 +171,16 @@ window.__ModuleLoader__.load({
           '.pc-split{display:flex;gap:8px;flex-wrap:wrap}',
           '.pc-kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:11.5px;color:var(--dsw-alias-label-secondary,#6b7280)}',
           '.pc-kv b{font-weight:600;color:var(--dsw-alias-label-primary,#1f2328)}',
+          '.pc-banner{border:1px solid rgba(59,130,246,.45);background:rgba(59,130,246,.10);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}',
+          '.pc-bannerHead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}',
+          '.pc-bannerHead b{color:var(--dsw-alias-brand-primary,#3b82f6);font-size:13px}',
+          '.pc-fontPicker{display:flex;flex-direction:column;gap:2px;min-width:0;position:relative}',
+          '.pc-fontList{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:30;max-height:260px;overflow:auto;border:1px solid var(--dsw-alias-border-l1,rgba(31,35,40,.16));border-radius:8px;background:var(--dsw-alias-bg-layer-1,#fff);box-shadow:0 12px 28px rgba(0,0,0,.22);padding:6px;display:flex;flex-direction:column;gap:2px}',
+          '.pc-fontGroup{font-size:11px;color:var(--dsw-alias-label-secondary,#6b7280);padding:6px 6px 2px}',
+          '.pc-fontItem{text-align:left;border:none;background:transparent;color:var(--dsw-alias-label-primary,#1f2328);font-size:13px;padding:6px 8px;border-radius:6px;cursor:pointer;font-family:inherit}',
+          '.pc-fontItem:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(0,0,0,.06))}',
+          '.pc-fontItem[disabled]{opacity:.6;cursor:default}',
+          '.pc-fontItemOn{background:rgba(59,130,246,.14)}',
         ].join('\n')
         document.head.appendChild(style)
       }, [])
@@ -169,7 +212,10 @@ window.__ModuleLoader__.load({
       fontPx = Math.max(4, (Number(layout.fontSize) || 10.5) * (96 / 72) * (width / pageWidthAt96))
       var padPx = Math.round(layout.marginMm / 25.4 * 96 * (width / pageWidthAt96))
       var lineHeight = Number(layout.lineSpacing) || 1.45
-      return h('div', { className: 'pc-sheet', style: { height: pageHeightPx } },
+      return h('div', {
+        className: 'pc-sheet',
+        style: { height: pageHeightPx, fontFamily: '"' + (layout.fontName || 'Microsoft YaHei') + '", "Microsoft YaHei", sans-serif' },
+      },
         h('div', { className: 'pc-paperPad', style: { padding: padPx } },
           layout.header ? h('div', null,
             h('div', { style: { fontWeight: 600, fontSize: fontPx * 1.05 } }, text(layout.title) || 'DSH 对话打印'),
@@ -185,6 +231,92 @@ window.__ModuleLoader__.load({
             'The same paragraph in English checks the greedy character wrapping and the font fallback.'),
           layout.footer ? h('div', { className: 'pc-foot', style: { bottom: padPx * 0.6, left: padPx, fontSize: Math.max(8, fontPx * 0.8) } }, '第 1 页 / 共 1 页') : null,
         ),
+      )
+    }
+
+    /**
+     * Font picker: the installed families (from the host) and a handful of
+     * downloadable ones, each row drawn in its own typeface so the choice is a
+     * look, not a name. Typing still works for a family the list misses.
+     */
+    function FontPicker(props) {
+      var value = text(props.value)
+      var installed = Array.isArray(props.installed) ? props.installed : []
+      var [query, setQuery] = React.useState('')
+      var [open, setOpen] = React.useState(false)
+      var [loading, setLoading] = React.useState(null)
+      var [error, setError] = React.useState('')
+
+      var needle = query.trim().toLowerCase()
+      var installedShown = installed
+        .filter(function (name) { return needle === '' || name.toLowerCase().indexOf(needle) !== -1 })
+        .slice(0, 40)
+      var webShown = WEB_FONTS.filter(function (font) {
+        return needle === '' || font.name.toLowerCase().indexOf(needle) !== -1 || font.note.indexOf(query.trim()) !== -1
+      })
+
+      function choose(name) {
+        setOpen(false)
+        setQuery('')
+        setError('')
+        props.onChange(name)
+      }
+
+      function download(font) {
+        setLoading(font.name)
+        loadWebFont(font).then(function (ok) {
+          setLoading(null)
+          if (ok === true) {
+            choose(font.name)
+          } else {
+            setError('下载失败：「' + font.name + '」需要可用的网络（jsDelivr）。')
+          }
+        })
+      }
+
+      return h('div', { className: 'pc-fontPicker' },
+        h('div', { className: 'pc-row', style: { gap: 6, margin: 0 } },
+          h('input', {
+            className: 'pc-input', value: open ? query : value, placeholder: '搜索或输入字体名',
+            onFocus: function () { setOpen(true); setQuery('') },
+            onChange: function (event) {
+              setOpen(true)
+              setQuery(event.target.value)
+              if (!open) props.onChange(event.target.value)
+            },
+          }),
+          h('button', {
+            type: 'button', className: 'pc-btn', onClick: function () { setOpen(!open) },
+          }, open ? '收起' : '选择'),
+        ),
+        h('div', { className: 'pc-hint', style: { marginTop: 4 } },
+          '当前：' + (value || '未选择') + '（打印需要本机已安装该字体）'),
+        error !== '' ? h('div', { className: 'pc-hint pc-bad', style: { marginTop: 4 } }, error) : null,
+        open ? h('div', { className: 'pc-fontList' },
+          installedShown.length > 0
+            ? h('div', { className: 'pc-fontGroup' }, '已安装')
+            : null,
+          installedShown.map(function (name) {
+            return h('button', {
+              type: 'button', key: 'i-' + name,
+              className: 'pc-fontItem' + (name === value ? ' pc-fontItemOn' : ''),
+              style: { fontFamily: '"' + name + '"' },
+              onClick: function () { choose(name) },
+            }, name)
+          }),
+          h('div', { className: 'pc-fontGroup' }, '可下载预览'),
+          webShown.map(function (font) {
+            return h('button', {
+              type: 'button', key: 'w-' + font.name,
+              className: 'pc-fontItem' + (loadedWebFonts[font.name] === true ? ' pc-fontItemOn' : ''),
+              style: { fontFamily: '"' + font.name + '", "Microsoft YaHei", sans-serif' },
+              disabled: loading !== null,
+              onClick: function () { download(font) },
+            },
+              font.name + ' · ' + font.note + (loading === font.name ? ' · 下载中…' : loadedWebFonts[font.name] === true ? ' · 已就绪' : ' · 下载'),
+            )
+          }),
+        ) : null,
       )
     }
 
@@ -227,6 +359,8 @@ window.__ModuleLoader__.load({
       var [busy, setBusy] = React.useState(null)
       var [message, setMessage] = React.useState({ kind: '', text: '' })
       var [previewImage, setPreviewImage] = React.useState(null)
+      var [installedFonts, setInstalledFonts] = React.useState([])
+      var [tick, setTick] = React.useState(0)
 
       var load = React.useCallback(function (silent) {
         if (silent !== true) setView(function (old) { return { ...old, phase: old.data ? 'ready' : 'loading' } })
@@ -251,9 +385,32 @@ window.__ModuleLoader__.load({
 
       React.useEffect(function () { load(false) }, [])
 
+      React.useEffect(function () {
+        api('fonts').then(function (body) {
+          if (body && body.ok === true && Array.isArray(body.fonts)) setInstalledFonts(body.fonts)
+        })
+      }, [])
+
+      // The host stages an automatic print and announces it on the window; the
+      // panel reloads so the "about to print" banner and countdown appear.
+      React.useEffect(function () {
+        function onStaged() { load(true) }
+        window.addEventListener('printer-chat:staged', onStaged)
+        return function () { window.removeEventListener('printer-chat:staged', onStaged) }
+      }, [load])
+
+      React.useEffect(function () {
+        var timer = setInterval(function () { setTick(function (value) { return value + 1 }) }, 1000)
+        return function () { clearInterval(timer) }
+      }, [])
+
       var data = view.data
       var printers = data && Array.isArray(data.printers) ? data.printers : []
       var platform = data ? text(data.platform) : ''
+      var pending = data && data.pending && typeof data.pending === 'object' ? data.pending : null
+      var secondsLeft = pending && pending.autoAt > 0
+        ? Math.max(0, Math.ceil((pending.autoAt - Date.now()) / 1000))
+        : 0
 
       function update(patch) {
         setForm(function (old) {
@@ -340,6 +497,28 @@ window.__ModuleLoader__.load({
         })
       }
 
+      function confirmStaged() {
+        setBusy('confirm')
+        api('confirm').then(function (body) {
+          setBusy(null)
+          if (body && body.ok === true) {
+            setMessage({ kind: 'ok', text: '已发送：' + (text(body.printer) || '默认打印机') + (body.pages ? '，' + body.pages + ' 页' : '') })
+          } else {
+            setMessage({ kind: 'bad', text: '发送失败：' + (text(body && body.error) || '未知错误') })
+          }
+          load(true)
+        })
+      }
+
+      function cancelStaged() {
+        setBusy('cancel')
+        api('cancel').then(function (body) {
+          setBusy(null)
+          if (body && body.ok === true) setMessage({ kind: 'ok', text: '已取消这次打印' })
+          load(true)
+        })
+      }
+
       function renderPreview() {
         setBusy('preview')
         setPreviewImage(null)
@@ -414,6 +593,26 @@ window.__ModuleLoader__.load({
           form.trigger === 'turn' ? '每一轮对话结束都会出纸。'
             : form.trigger === 'ai' ? 'AI 在每轮结束时判断是否需要落纸：值得保存的总结、长文、代码、步骤与表格才会调用打印工具。'
               : '不自动打印，只有工具调用或这里的测试按钮会出纸。'),
+        h('div', { className: 'pc-row', style: { marginTop: 10 } },
+          h('label', { className: 'pc-row', style: { gap: 6, margin: 0 } },
+            h('input', {
+              type: 'checkbox', checked: form.previewBeforePrint !== false,
+              onChange: function (event) { update({ previewBeforePrint: event.target.checked }) },
+            }),
+            h('span', null, '打印前在侧边栏预览'),
+          ),
+          h('div', { className: 'pc-field', style: { maxWidth: 190 } },
+            h('span', null, form.previewBeforePrint === false
+              ? '直接出纸'
+              : '倒计时：' + (form.previewSeconds || 0) + ' 秒（0 = 等我点确认）'),
+            h('input', {
+              className: 'pc-input', type: 'range', min: 0, max: 30, step: 1,
+              value: form.previewSeconds === undefined ? 8 : form.previewSeconds,
+              disabled: form.previewBeforePrint === false,
+              onChange: function (event) { update({ previewSeconds: Number(event.target.value) }) },
+            }),
+          ),
+        ),
         h('div', { className: 'pc-row' },
           h('div', { className: 'pc-field' },
             h('span', null, '打印机（留空用系统默认）'),
@@ -461,11 +660,11 @@ window.__ModuleLoader__.load({
               Object.keys(PAPER).map(function (key) { return h('option', { key, value: key }, key) }),
             )),
           h('div', { className: 'pc-field' }, h('span', null, '字体'),
-            h('input', {
-              className: 'pc-input', list: 'pc-fonts', value: form.layout.fontName,
-              onChange: function (e) { updateLayout({ fontName: e.target.value }) },
+            h(FontPicker, {
+              value: form.layout.fontName,
+              installed: installedFonts,
+              onChange: function (name) { updateLayout({ fontName: name }) },
             }),
-            h('datalist', { id: 'pc-fonts' }, FONT_CHOICES.map(function (font) { return h('option', { key: font, value: font }) })),
           ),
         ),
         h('div', { className: 'pc-row' },
@@ -535,8 +734,27 @@ window.__ModuleLoader__.load({
         ? h('div', { className: 'pc-status ' + (message.kind === 'bad' ? 'pc-bad' : 'pc-ok') }, message.text)
         : h('div', { className: 'pc-status' }, form.enabled ? '就绪' : '已暂停')
 
+      var stagedBanner = pending !== null
+        ? h('div', { className: 'pc-banner' },
+          h('div', { className: 'pc-bannerHead' },
+            h('b', null, '即将打印'),
+            h('span', { className: 'pc-hint' },
+              pending.title ? '「' + pending.title + '」' : '本轮对话',
+              ' · ' + (pending.chars || 0) + ' 字'
+              + (secondsLeft > 0 ? ' · ' + secondsLeft + ' 秒后出纸' : ' · 等待确认')),
+          ),
+          h('div', { className: 'pc-split' },
+            h('button', { className: 'pc-btn pc-primary', disabled: busy !== null, onClick: confirmStaged }, busy === 'confirm' ? '发送中…' : '立即打印'),
+            h('button', { className: 'pc-btn', disabled: busy !== null, onClick: cancelStaged }, busy === 'cancel' ? '取消中…' : '取消这次打印'),
+          ),
+          h('div', { className: 'pc-hint', style: { marginTop: 6 } },
+            '右侧预览就是即将出纸的页面；调整字号、行距或纸张后，打印时按最新设置排版。'),
+        )
+        : null
+
       return h('div', { className: 'pc-root' + (surface === 'settings' ? ' pc-settings' : '') },
         header,
+        stagedBanner,
         h('div', { className: 'pc-grid' },
           h('div', { className: 'pc-col' }, modeCard, layoutCard, statusLine),
           h('div', { className: 'pc-col pc-previewCol' }, previewCard),
@@ -581,6 +799,79 @@ window.__ModuleLoader__.load({
         } catch (error) {
           /* a missing slot must not take the shell down */
           try { ctx.logger && ctx.logger.warn && ctx.logger.warn('printer-chat: ' + String(error)) } catch (ignored) { /* noop */ }
+        }
+
+        // Watch the host for a staged print: the panel opens by itself and the
+        // preview shows the page that is about to come out. Best-effort: a shell
+        // without these services still prints, it just does not pop the panel.
+        var layout = null
+        try {
+          ctx.inject(['layout'], function (scoped) { layout = scoped && scoped.layout ? scoped.layout : null })
+        } catch (error) {
+          /* the layout service is optional */
+        }
+        var lastStaged = null
+        var revealTimer = null
+
+        function activePanelId() {
+          try {
+            var info = layout && layout.panelInfo
+            return info && typeof info.getSnapshot === 'function' ? info.getSnapshot().activePanelId : null
+          } catch (error) {
+            return null
+          }
+        }
+
+        // selectPanel is the documented way in (dsh-market and the archive
+        // manager call it the same way); retry while the shell finishes booting.
+        function revealPanel() {
+          if (!layout || typeof layout.selectPanel !== 'function') return false
+          if (activePanelId() === PANEL_ID) return true
+          try {
+            layout.selectPanel(PANEL_ID)
+            return activePanelId() === PANEL_ID
+          } catch (error) {
+            return false
+          }
+        }
+
+        function onStaged(pending) {
+          try {
+            window.dispatchEvent(new CustomEvent('printer-chat:staged', { detail: pending }))
+          } catch (error) {
+            /* optional */
+          }
+          if (revealTimer !== null) clearInterval(revealTimer)
+          var tries = 0
+          revealTimer = setInterval(function () {
+            tries += 1
+            if (revealPanel() || tries >= 12) {
+              clearInterval(revealTimer)
+              revealTimer = null
+            }
+          }, 500)
+        }
+
+        var timer = setInterval(function () {
+          api('state').then(function (body) {
+            if (!body || body.ok !== true) return
+            var pending = body.pending && body.pending.id ? body.pending : null
+            if (pending !== null && String(pending.id) !== lastStaged) {
+              lastStaged = String(pending.id)
+              onStaged(pending)
+            }
+            if (pending === null) lastStaged = null
+          })
+        }, 2500)
+        try {
+          ctx.effect(function () {
+            return function () {
+              clearInterval(timer)
+              if (revealTimer !== null) clearInterval(revealTimer)
+            }
+          })
+        } catch (error) {
+          /* disposal is best-effort */
         }
       },
     }

@@ -17,6 +17,14 @@ The plugin shows up in two places:
   settings, live.
 - **Sidebar panel「打印对话」**: a pinned panel where the sliders and the preview
   sit side by side; save without leaving the conversation.
+- **The gate**: with `previewBeforePrint`, a page is rendered first and shown as
+  a banner in that panel —「立即打印」commits it,「取消这次打印」throws it away,
+  and `previewSeconds` is a countdown (0 waits for the click). The panel opens
+  by itself when a page is staged, through the shell's `layout` service.
+- **Font picker**: installed families are enumerated on the host; a handful of
+  free families are fetched from jsDelivr for the preview and drawn in their own
+  face. Printing still needs the family installed on the machine, which the
+  picker says.
 
 The preview is drawn by `layout.js` in the browser and shares its wrapping, paper
 sizes and header/footer with the printed page; "真实预览" on Windows hands the
@@ -33,7 +41,9 @@ whether a turn is worth paper and calls `printer_chat_print_turn` when it is.
 2. Every `assistant/message` of the turn appends its text blocks. Tool calls,
    reasoning and streamed fragments are not printed.
 3. `turn/end` closes the turn: the collected blocks become one page — `[你]`
-   (you) followed by `[DeepSeek]` — and are submitted to the print queue.
+   (you) followed by `[DeepSeek]`. With the gate on, the page is *staged*: the
+   panel shows it and waits for「立即打印」or the countdown. Only then is it
+   submitted to the print queue.
 4. On Windows one PowerShell child process renders the text with
    `System.Drawing` and calls `PrintDocument.Print()`. On macOS and Linux the
    text goes to CUPS through `lp`. Prints are serialized, so two turns never

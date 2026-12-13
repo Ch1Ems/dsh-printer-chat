@@ -16,7 +16,17 @@ test('defaults describe the current nested config shape', () => {
   assert.equal(config.layout.fontSize, 10.5)
   assert.equal(config.layout.footer, true)
   assert.equal(config.maxChars, 8000)
+  assert.equal(config.previewBeforePrint, true)
+  assert.equal(config.previewSeconds, 8)
   assert.deepEqual(Object.keys(PAPER_SIZES).sort(), ['A4', 'A5', 'Letter'])
+})
+
+test('the print gate clamps its countdown and accepts 0', () => {
+  assert.equal(normalizeConfig({ previewSeconds: 0 }).previewSeconds, 0)
+  assert.equal(normalizeConfig({ previewSeconds: 999 }).previewSeconds, 60)
+  assert.equal(normalizeConfig({ previewSeconds: -3 }).previewSeconds, 0)
+  assert.equal(normalizeConfig({ previewBeforePrint: 'nope' }).previewBeforePrint, true)
+  assert.equal(normalizeConfig({ previewBeforePrint: false }).previewBeforePrint, false)
 })
 
 test('0.1 flat typography is lifted into layout', () => {

@@ -1,6 +1,6 @@
 {
   "name": "dsh-printer-chat",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Print DSH conversation turns on a real printer, with a settings page, a sidebar layout preview and an AI-decides trigger mode. 把对话打印到纸上：设置页与边栏可调排版、实时预览，并可由 AI 主动判断该不该打印。",
   "type": "module",
   "main": "lib/index.js",
