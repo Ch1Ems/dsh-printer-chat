@@ -37,6 +37,9 @@ async function loadPlugin(home, directory) {
   process.env.DSH_HOME = home
   process.env.DSH_PRINTER_CHAT_PLATFORM = 'posix'
   process.env.PATH = `${directory}${delimiter}${saved.PATH ?? ''}`
+  // The preview gate is a user setting; these checks cover the queue itself,
+  // so seed a config that prints straight through.
+  writeFileSync(join(home, 'printer-chat.json'), JSON.stringify({ version: 2, previewBeforePrint: false }), 'utf8')
   const tools = new Map()
   const module = await import(`${pathToFileURL(modulePath).href}?cups=${Date.now()}`)
   module.apply({
